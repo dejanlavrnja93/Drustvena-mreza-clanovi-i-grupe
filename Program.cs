@@ -20,6 +20,7 @@ builder.Services.AddCors(options =>
     });
 });
 builder.Services.AddScoped<UserDbRepository>();
+builder.Services.AddScoped<GroupMembershipDbRepository>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

@@ -1,6 +1,8 @@
+using System.Text.RegularExpressions;
 using DrustvenaMreza.Models;
 using DrustvenaMreza.Repositories;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.Sqlite;
 
 namespace DrustvenaMreza.Controllers;
 
@@ -12,41 +14,41 @@ public class ClanstvaContoller : ControllerBase
     private ClanstvoRepository clanstvoRepository = new ClanstvoRepository();
     private GrupaRepository grupaRepository = new GrupaRepository();
     private KorisnikRepository korisnikRepository;
+    private readonly GroupMembershipDbRepository _membershipRepository;
 
-    public ClanstvaContoller(IWebHostEnvironment environment)
+    public ClanstvaContoller(
+        IWebHostEnvironment environment,
+        GroupMembershipDbRepository membershipDbRepository)
     {
         korisnikRepository = new KorisnikRepository(environment);
+        _membershipRepository = membershipDbRepository;
     }
 
     [HttpGet("{grupaId:int}")]
-    public ActionResult<List<Korisnik>> DobaviKorisnikeGrupe(int grupaId)
+    public IActionResult DobaviKorisnikeGrupe(int grupaId)
     {
-        List<Clanstvo> clanstva = ClanstvoRepository.Data;
-
-        List<Korisnik> korisnici = new List<Korisnik>();
-
-        if (!GrupaRepository.Data.ContainsKey(grupaId))
+        try
         {
-            return NotFound();
-        }
-        List<Korisnik> sviKorisnici = korisnikRepository.DobaviSve();
+            var rezultat = _membershipRepository.GetGroupWithMembers(grupaId);
 
-
-        foreach (Clanstvo clanstvo in clanstva)
-        {
-            if (clanstvo.GrupaId == grupaId)
+            if (rezultat is null)
             {
-                foreach (Korisnik korisnik in sviKorisnici)
-                {
-                    if (korisnik.Id == clanstvo.KorisnikId)
-                    {
-                        korisnici.Add(korisnik);
-                        break;
-                    }
-                }
+                return NotFound("Grupa nije pronađena.");
             }
+
+            var (grupa, clanovi) = rezultat.Value;
+            return Ok(new{grupa, clanovi});
         }
-        return Ok(korisnici);
+        catch (SqliteException ex)
+        {
+            Console.Error.WriteLine(ex);
+            return Problem(statusCode: 500, detail: "Greška pri čitanju članstva iz baze.");
+        }
+        catch (FormatException ex)
+        {
+            Console.Error.WriteLine(ex);
+            return Problem(statusCode: 500, detail: "Datum iz baze nije u očekivanom formatu.");
+        }
     }
     [HttpPut("{grupaId:int}/korisnici/{korisnikId:int}")]
     public ActionResult DodajKorisnikaUGrupu(int grupaId, int korisnikId)
