@@ -51,35 +51,27 @@ public class ClanstvaContoller : ControllerBase
         }
     }
     [HttpPut("{grupaId:int}/korisnici/{korisnikId:int}")]
-    public ActionResult DodajKorisnikaUGrupu(int grupaId, int korisnikId)
+    public IActionResult DodajKorisnikaUGrupu(int grupaId, int korisnikId)
     {
-        if (!GrupaRepository.Data.ContainsKey(grupaId))
-        {
-            return NotFound();
-        }
-        Korisnik? korisnik = korisnikRepository.DobaviPoId(korisnikId);
+        const int ForeignKeyConstraint = 787; //SQLite kod za gresku stranog kljuca
 
-        if (korisnik == null)
+        try
         {
-            return NotFound();
-        }
-
-        foreach (Clanstvo clanstvo in ClanstvoRepository.Data)
-        {
-            if (clanstvo.GrupaId == grupaId && clanstvo.KorisnikId == korisnikId)
+            if(!_membershipRepository.AddMember(grupaId, korisnikId))
             {
                 return Conflict("Korisnik je već član grupe.");
             }
+            return Ok();
         }
-
-        Clanstvo novoClanstvo = new Clanstvo
+        catch (SqliteException ex) when (ex.SqliteExtendedErrorCode == ForeignKeyConstraint)
         {
-            GrupaId = grupaId,
-            KorisnikId = korisnikId
-        };
-        ClanstvoRepository.Data.Add(novoClanstvo);
-        clanstvoRepository.Save();
-        return Ok();
+            return NotFound("Grupa ili korisnik nije pronađen.");
+        }
+        catch (SqliteException ex)
+        {
+            Console.Error.WriteLine(ex);
+        return Problem(statusCode: 500, detail: "Greška pri dodavanju korisnika u grupu.");
+        }
     }
 
     [HttpDelete("{grupaId:int}/korisnici/{korisnikId:int}")]

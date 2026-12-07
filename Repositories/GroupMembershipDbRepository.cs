@@ -20,6 +20,7 @@ public class GroupMembershipDbRepository
         settings.DataSource = Path.GetFullPath(
             settings.DataSource,environment.ContentRootPath);
         settings.Mode = SqliteOpenMode.ReadWrite;
+        settings.ForeignKeys = true;
 
         _connectionString = settings.ToString();
     }
@@ -74,5 +75,25 @@ public class GroupMembershipDbRepository
         while (reader.Read());
 
         return (grupa, clanovi);
+    }
+
+    public bool AddMember (int groupId, int userId)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO GroupMemberships (GroupId, UserId)
+            SELECT @groupId, @userId
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM GroupMemberships
+                WHERE GroupId = @groupId and UserId = @userId);
+            """;
+        command.Parameters.AddWithValue("@groupId", groupId);
+        command.Parameters.AddWithValue("@userId", userId);
+
+        return command.ExecuteNonQuery() == 1;
     }
 }
