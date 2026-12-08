@@ -96,4 +96,20 @@ public class GroupMembershipDbRepository
 
         return command.ExecuteNonQuery() == 1;
     }
+
+    public bool RemoveMember(int groupId, int userId)
+    {
+        using var connection = new SqliteConnection (_connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            DELETE FROM GroupMemberships
+            WHERE GroupId = @groupId AND UserId =@userId
+            """;
+        command.Parameters.AddWithValue("@groupId", groupId);
+        command.Parameters.AddWithValue("@userId", userId);
+
+        return command.ExecuteNonQuery()>0;
+    }
 }

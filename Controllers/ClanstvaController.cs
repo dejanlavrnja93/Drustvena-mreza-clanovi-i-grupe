@@ -13,14 +13,11 @@ public class ClanstvaContoller : ControllerBase
 {
     private ClanstvoRepository clanstvoRepository = new ClanstvoRepository();
     private GrupaRepository grupaRepository = new GrupaRepository();
-    private KorisnikRepository korisnikRepository;
+
     private readonly GroupMembershipDbRepository _membershipRepository;
 
-    public ClanstvaContoller(
-        IWebHostEnvironment environment,
-        GroupMembershipDbRepository membershipDbRepository)
+    public ClanstvaContoller(GroupMembershipDbRepository membershipDbRepository)
     {
-        korisnikRepository = new KorisnikRepository(environment);
         _membershipRepository = membershipDbRepository;
     }
 
@@ -75,38 +72,22 @@ public class ClanstvaContoller : ControllerBase
     }
 
     [HttpDelete("{grupaId:int}/korisnici/{korisnikId:int}")]
-    public ActionResult UkloniKorisnikaIzGrupe(int grupaId, int korisnikId)
+    public IActionResult UkloniKorisnikaIzGrupe(int grupaId, int korisnikId)
     {
-        if (!GrupaRepository.Data.ContainsKey(grupaId))
+        try
         {
-            return NotFound();
-        }
-
-        Korisnik? korisnik = korisnikRepository.DobaviPoId(korisnikId);
-        if (korisnik == null)
-        {
-            return NotFound();
-        }
-
-        Clanstvo? clanstvoZaBrisanje = null;
-
-        foreach (Clanstvo clanstvo in ClanstvoRepository.Data)
-        {
-            if (clanstvo.GrupaId == grupaId && clanstvo.KorisnikId == korisnikId)
+            if(!_membershipRepository.RemoveMember(grupaId, korisnikId))
             {
-                clanstvoZaBrisanje = clanstvo;
-                break;
+                return NotFound("Korisnik nije član te grupe.");
             }
+            return NoContent();
         }
-
-
-        if (clanstvoZaBrisanje == null)
+        catch (SqliteException ex)
         {
-            return NotFound();
+            Console.Error.WriteLine(ex);
+            return Problem(
+                statusCode: 500,
+                detail: "Greška pri uklanjanju korisnika iz grupe.");
         }
-        ClanstvoRepository.Data.Remove(clanstvoZaBrisanje);
-        clanstvoRepository.Save();
-        return Ok();
     }
-
 }
