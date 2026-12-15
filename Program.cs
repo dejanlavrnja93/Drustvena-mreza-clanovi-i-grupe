@@ -10,6 +10,7 @@ builder.Services.AddScoped<KorisnikRepository>();
 builder.Services.AddScoped<ClanstvoRepository>();
 builder.Services.AddScoped<GroupDbRepository>();
 builder.Services.AddScoped<GrupaRepository>();
+builder.Services.AddScoped<PostDBRepository>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
