@@ -51,7 +51,46 @@ namespace DrustvenaMreza.Controllers
                 return StatusCode(500, "Neočekivana greška.");
             }
         }
+        [HttpPost]
+        public ActionResult<Objava> Create([FromBody] Objava newPost)
+        {
+            try
+            {
+                if (newPost == null || string.IsNullOrWhiteSpace(newPost.Content))
+                {
+                    return BadRequest("Sadržaj objave je obavezan.");
+                }
+
+                
+                Objava createdPost = postDbRepository.Create(newPost);
+
+                return Ok(createdPost);
+            }
+            catch (SqliteException ex)
+            {
+                Console.WriteLine(ex.Message);
+                return StatusCode(500, "Greška pri konekciji ili izvršavanju neispravnih SQL upita.");
+            }
+            catch (FormatException ex)
+            {
+                Console.WriteLine(ex.Message);
+                return StatusCode(500, "Greška u konverziji podataka.");
+            }
+            catch (InvalidOperationException ex)
+            {
+                Console.WriteLine(ex.Message);
+                return StatusCode(500, "Konekcija nije otvorena ili je otvorena više puta:");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+                return StatusCode(500, "Neočekivana greška.");
+            }
+
+
+        }
     }
+
 }
 
 

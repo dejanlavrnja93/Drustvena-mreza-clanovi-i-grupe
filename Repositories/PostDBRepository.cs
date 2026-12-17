@@ -63,5 +63,19 @@ namespace DrustvenaMreza.Repositories
             }
             return posts;
         }
+        public Objava Create(Objava objava)
+        {
+            using SqliteConnection connection = new SqliteConnection(connectionString);
+            connection.Open();
+            string query = @"INSERT INTO Posts (Content, Date, UserId) VALUES (@Content, @Date, @UserId); SELECT last_insert_rowid();";
+            using SqliteCommand command = new SqliteCommand(query, connection);
+            command.Parameters.AddWithValue("@Content", objava.Content);
+            command.Parameters.AddWithValue("@Date", objava.Date);
+            command.Parameters.AddWithValue("@UserId", objava.UserId);
+            int newId = Convert.ToInt32(command.ExecuteScalar());
+            
+            objava.Id = newId;
+            return objava;
+        }
     }
 }

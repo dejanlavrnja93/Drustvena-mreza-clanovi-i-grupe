@@ -7,6 +7,6 @@
         public string Content { get; set; }
         public DateTime Date { get; set; }
 
-        public Korisnik Korisnik { get; set; }
+        public Korisnik? Korisnik { get; set; }
     }
 }
